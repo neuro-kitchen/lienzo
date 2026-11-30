@@ -128,7 +128,7 @@ mod tests {
         };
         let svg = to_svg(&scene, Some(r#"{"layers":[]}"#));
         assert!(svg.starts_with("<svg "));
-        assert!(svg.contains(r#"<circle cx="10" cy="20.5" r="3" fill="#0072B2" fill-opacity="0.85"/>"#));
+        assert!(svg.contains(r##"<circle cx="10" cy="20.5" r="3" fill="#0072B2" fill-opacity="0.85"/>"##));
         assert!(svg.contains("a &lt; b &amp; c"));
         assert!(svg.contains(r#"transform="rotate(-90 5 5)""#));
         assert!(svg.contains("&quot;layers&quot;"), "the figure's JSON, escaped");
