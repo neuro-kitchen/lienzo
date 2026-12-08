@@ -1,15 +1,18 @@
-"""garnish.plot: figures in ggplot's grammar, drawn in Rust.
+"""Figures in ggplot's grammar, drawn in Rust.
 
-A figure is built with ``+``, as in ggplot2 and plotnine, and is plain data (the JSON spec
-garnish-plot reads): it saves, versions and reopens. Drawing, statistics and export (SVG, PDF,
-PNG) happen in Rust; nothing here draws.
+A figure is built with ``+``, as in ggplot2 and plotnine, and is plain data (the JSON spec lienzo
+reads): it saves, versions and reopens. Drawing, statistics and export (SVG, PDF, PNG) happen in
+Rust; nothing here draws.
+
+The data is any table that speaks Arrow (a Polars or pandas DataFrame, a PyArrow table), a dict
+of columns, or the path of a CSV file.
 
 >>> fig = (ggplot(aes(x="condition", y="rate", color="genotype"))
 ...        + geom_bar() + geom_errorbar() + geom_point(position=jitter(0.25), alpha=0.6)
 ...        + labs(title="Firing rate", y="rate (Hz)"))
->>> fig.save("rates.csv", "rates.pdf")  # doctest: +SKIP
+>>> fig.save(df, "rates.pdf")  # doctest: +SKIP
 
-Bound to a table (``fig.data("rates.csv")``), a figure shows itself in Jupyter and marimo.
+Bound to its data (``fig.data(df)``), a figure shows itself in Jupyter and marimo.
 """
 
 from __future__ import annotations
@@ -19,7 +22,10 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from garnish import _native
+import csv
+import os
+
+from lienzo import _native
 
 __all__ = [
     "Chart",
@@ -49,6 +55,37 @@ __all__ = [
     "theme_science",
     "ylim",
 ]
+
+
+def _columns_of_csv(path: str) -> dict[str, list]:
+    """A CSV file's columns: numbers where every value parses as one, else text."""
+    with open(path, newline="") as f:
+        rows = list(csv.reader(f, delimiter="\t" if path.endswith((".tsv", ".tab")) else ","))
+    if not rows:
+        return {}
+    header, body = rows[0], rows[1:]
+    columns: dict[str, list] = {}
+    for i, name in enumerate(header):
+        raw = [r[i] if i < len(r) else "" for r in body]
+        try:
+            columns[name] = [float(v) if v.strip() else None for v in raw]
+        except ValueError:
+            columns[name] = raw
+    return columns
+
+
+def _data(data: Any) -> Any:
+    """What the native side reads: an Arrow table as it is, a dict of columns, or a CSV path read."""
+    if isinstance(data, (str, os.PathLike)):
+        path = os.fspath(data)
+        if path.endswith((".parquet", ".arrow", ".feather", ".ipc")):
+            import pyarrow.parquet as pq  # only for files Python cannot read alone
+            import pyarrow.feather as feather
+            return pq.read_table(path) if path.endswith(".parquet") else feather.read_table(path)
+        return _columns_of_csv(path)
+    if hasattr(data, "__arrow_c_stream__") or isinstance(data, dict):
+        return data
+    raise TypeError("data: an Arrow table (Polars, pandas with pyarrow, PyArrow), a dict of columns, or a CSV path")
 
 FIGURE_VERSION = 1
 
@@ -214,7 +251,7 @@ class Figure:
         self.scales: dict[str, dict[str, Any]] = {"x": {}, "y": {}}
         self.theme = "light"
         self.width, self.height = width, height
-        self._table: str | None = None
+        self._table: Any = None
 
     def __add__(self, other: Layer | _Option) -> "Figure":
         fig = copy.deepcopy(self)
@@ -227,7 +264,7 @@ class Figure:
         return fig
 
     def spec(self) -> dict[str, Any]:
-        """The figure as garnish-plot's data."""
+        """The figure as lienzo's data."""
         return {
             "schema_version": FIGURE_VERSION,
             "aes": self.mapping,
@@ -243,21 +280,21 @@ class Figure:
     def to_json(self) -> str:
         return json.dumps(self.spec())
 
-    def data(self, table: str) -> "Figure":
-        """The figure bound to a table file, for display (``_repr_svg_``)."""
-        fig = copy.deepcopy(self)
-        fig._table = str(table)
+    def data(self, data: Any) -> "Figure":
+        """The figure bound to its data, for display (``_repr_svg_``)."""
+        fig = copy.copy(self)
+        fig._table = data
         return fig
 
-    def svg(self, table: str | None = None) -> str:
-        source = str(table) if table is not None else self._table
+    def svg(self, data: Any = None) -> str:
+        source = data if data is not None else self._table
         if source is None:
-            raise ValueError("no table: pass one, or bind it with .data(path)")
-        return _native.plot.svg(self.to_json(), source)
+            raise ValueError("no data: pass it, or bind it with .data(df)")
+        return _native.svg(self.to_json(), _data(source))
 
-    def save(self, table: str, output: str) -> None:
-        """Draws the figure from ``table`` into ``output`` (.svg, .pdf or .png)."""
-        _native.plot.save(self.to_json(), str(table), str(output))
+    def save(self, data: Any, output: str) -> None:
+        """Draws the figure from ``data`` into ``output`` (.svg, .pdf or .png)."""
+        _native.save(self.to_json(), _data(data), os.fspath(output))
 
     def _repr_svg_(self) -> str | None:
         return self.svg() if self._table is not None else None
@@ -274,27 +311,27 @@ CHART_VERSION = 1
 @dataclass
 class Chart:
     """A gallery chart (density, heatmap, treemap, sankey, 3-D scatter, ...): the plots that are
-    not layers of the grammar, as one spec. Fields are garnish-plot's ``Chart``'s."""
+    not layers of the grammar, as one spec. Fields are lienzo's ``Chart``'s."""
 
     spec: dict[str, Any]
-    _table: str | None = field(default=None, repr=False)
+    _table: Any = field(default=None, repr=False)
 
     def to_json(self) -> str:
         return json.dumps(self.spec)
 
-    def data(self, table: str) -> "Chart":
-        """The chart bound to a table file, for display (``_repr_svg_``)."""
-        return Chart(dict(self.spec), str(table))
+    def data(self, data: Any) -> "Chart":
+        """The chart bound to its data, for display (``_repr_svg_``)."""
+        return Chart(dict(self.spec), data)
 
-    def svg(self, table: str | None = None) -> str:
-        source = str(table) if table is not None else self._table
+    def svg(self, data: Any = None) -> str:
+        source = data if data is not None else self._table
         if source is None:
-            raise ValueError("no table: pass one, or bind it with .data(path)")
-        return _native.plot.svg(self.to_json(), source)
+            raise ValueError("no data: pass it, or bind it with .data(df)")
+        return _native.svg(self.to_json(), _data(source))
 
-    def save(self, table: str, output: str) -> None:
-        """Draws the chart from ``table`` into ``output`` (.svg, .pdf or .png)."""
-        _native.plot.save(self.to_json(), str(table), str(output))
+    def save(self, data: Any, output: str) -> None:
+        """Draws the chart from ``data`` into ``output`` (.svg, .pdf or .png)."""
+        _native.save(self.to_json(), _data(data), os.fspath(output))
 
     def _repr_svg_(self) -> str | None:
         return self.svg() if self._table is not None else None

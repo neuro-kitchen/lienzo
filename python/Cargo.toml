@@ -1,6 +1,6 @@
 [package]
-name = "garnish-py-plot"
-description = "Python bindings of garnish-plot: figures drawn in Rust for `garnish.plot`"
+name = "lienzo-py"
+description = "The lienzo Python package's extension: figures and charts drawn in Rust from any Arrow table (pandas, Polars, PyArrow)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,10 +9,14 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
 [dependencies]
 # Figures with their PDF and PNG export
-garnish-plot = { workspace = true, features = ["pdf", "png"] }
-garnish-io.workspace = true
-serde_json.workspace = true
-pyo3.workspace = true
-pyo3-stub-gen.workspace = true
+lienzo = { workspace = true, features = ["pdf", "png"] }
+arrow.workspace = true
+pyo3 = { workspace = true, features = ["extension-module", "abi3-py311"] }
+# Tables from Python through the Arrow PyCapsule interface, without a copy
+pyo3-arrow.workspace = true
