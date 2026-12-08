@@ -1,0 +1,37 @@
+[workspace]
+resolver = "3"
+members = [
+    # The library: a grammar of graphics over Arrow tables, drawn to SVG, PDF and PNG
+    "lienzo",
+    # The Python package (`pip install lienzo`; not published to crates.io)
+    "python",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.95"
+authors = ["jesusdpa1"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/neuro-kitchen/lienzo"
+
+[workspace.dependencies]
+lienzo = { path = "lienzo", version = "0.0.1" }
+# Tables in: Arrow (pandas, Polars and PyArrow hand theirs over without a copy)
+arrow = { version = "60.2.0", default-features = false }
+# Quantiles, densities, bandwidths, mean and SD (stats::describe, no GPU); the git branch until
+# 0.0.2 is on crates.io
+kitchen-math = { git = "https://github.com/neuro-kitchen/kitchen-math", branch = "versions/v0.0.2", version = "0.0.2", default-features = false }
+# The normal and Student's t quantiles (Q-Q plots, confidence intervals)
+statrs = { version = "0.19.1", default-features = false }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+schemars = "1.2.3"
+thiserror = "2.0.21"
+resvg = { version = "0.50.0", default-features = false, features = ["text", "system-fonts"] }
+svg2pdf = "0.13.0"
+pyo3 = "0.30.1"
+pyo3-arrow = "0.21.0"
+
+[profile.dev]
+debug = "line-tables-only"

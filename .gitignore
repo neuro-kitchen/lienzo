@@ -1,0 +1,8 @@
+/target
+**/__pycache__/
+*.so
+*.pyd
+/.venv
+/dist
+/python/lienzo/*.so
+.pytest_cache/
