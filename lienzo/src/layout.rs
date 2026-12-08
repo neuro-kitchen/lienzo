@@ -7,6 +7,8 @@ use crate::scene::{Anchor, Scene, Shape, text_width};
 use crate::spec::{Figure, Geom};
 use crate::theme::Theme;
 
+/// A line's group, colour and points.
+type Line = (String, Option<usize>, Vec<(f64, f64)>);
 /// Where x values land: a band per level, or a continuous scale.
 enum XScale {
     Bands(Discrete),
@@ -229,7 +231,7 @@ pub fn layout(built: &Built, figure: &Figure) -> Scene {
                 }
             }
             Geom::Line => {
-                let mut groups: Vec<(String, Option<usize>, Vec<(f64, f64)>)> = Vec::new();
+                let mut groups: Vec<Line> = Vec::new();
                 for m in &layer.marks {
                     let point = (x.px(m), y.map(m.y));
                     match groups.iter_mut().find(|g| g.0 == m.group && g.1 == m.color) {
@@ -239,8 +241,7 @@ pub fn layout(built: &Built, figure: &Figure) -> Scene {
                 }
                 for (_, color, mut points) in groups {
                     points.sort_by(|a, b| a.0.total_cmp(&b.0));
-                    let stroke =
-                        color.map(|i| pick(i).to_string()).or(layer.style.color.clone()).unwrap_or(pick(0).into());
+                    let stroke = color.map(|i| pick(i).to_string()).or(layer.style.color.clone()).unwrap_or(pick(0));
                     shapes.push(Shape::Line {
                         points,
                         stroke,
@@ -403,13 +404,7 @@ pub fn layout(built: &Built, figure: &Figure) -> Scene {
             ly += size * 1.6;
         }
         for (i, level) in built.colors.iter().enumerate() {
-            shapes.push(Shape::Circle {
-                cx: lx + 5.0,
-                cy: ly - size * 0.35,
-                r: 5.0,
-                fill: pick(i).into(),
-                opacity: 0.9,
-            });
+            shapes.push(Shape::Circle { cx: lx + 5.0, cy: ly - size * 0.35, r: 5.0, fill: pick(i), opacity: 0.9 });
             shapes.push(text(lx + 16.0, ly, level, size, &muted, Anchor::Start));
             ly += size * 1.5;
         }

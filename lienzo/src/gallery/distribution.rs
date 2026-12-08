@@ -1,9 +1,9 @@
 //! Distributions: density curves (one per group, overlaid), ridgelines (one row per group) and the
 //! normal Q–Q plot.
 
-use garnish_core::Table;
-use garnish_ops::dist::z_quantile;
-use kitchen_math::stats::describe::{bandwidth, density};
+use crate::data::Data;
+use crate::stat::z_quantile;
+use kitchen_math::stats::describe::{bandwidth, density, quantile_sorted};
 
 use crate::error::{PlotError, PlotResult};
 use crate::scene::{Anchor, Scene, Shape};
@@ -16,7 +16,7 @@ const POINTS: usize = 128;
 
 /// Gaussian kernel densities of the measure per group (Silverman's bandwidth, R's `density()`
 /// defaults): overlaid on a density axis, or as ridgelines, each row scaled to its own peak.
-pub fn density(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn density(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let y = chart.need_y(table)?;
     let group = chart.group.as_deref().filter(|g| table.has(g));
     let mut groups = data::groups(table, y, group)?;
@@ -80,7 +80,7 @@ pub fn density(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 /// The normal Q–Q plot of the measure: sample values against the standard normal's quantiles at
 /// R's `ppoints` positions `(i − a) / (n + 1 − 2a)`, a = 3/8 up to 10 values and 1/2 above (what
 /// `qqnorm` uses), with the line through the quartiles (R's `qqline`).
-pub fn qq(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn qq(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let y = chart.need_y(table)?;
     let mut v = data::finite(table, y)?;
     if v.len() < 3 {
@@ -91,7 +91,7 @@ pub fn qq(chart: &Chart, table: &Table) -> PlotResult<Scene> {
     let a = if v.len() <= 10 { 0.375 } else { 0.5 };
     let q: Vec<f64> = (0..v.len()).map(|i| z_quantile((i as f64 + 1.0 - a) / (n + 1.0 - 2.0 * a))).collect();
     // qqline: through the first and third quartiles of the sample and of the normal
-    let (q1, q3) = (garnish_ops::describe::quantile_sorted(&v, 0.25), garnish_ops::describe::quantile_sorted(&v, 0.75));
+    let (q1, q3) = (quantile_sorted(&v, 0.25), quantile_sorted(&v, 0.75));
     let (z1, z3) = (z_quantile(0.25), z_quantile(0.75));
     let slope = (q3 - q1) / (z3 - z1);
     let intercept = q1 - slope * z1;

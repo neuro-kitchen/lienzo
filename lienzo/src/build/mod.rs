@@ -1,12 +1,12 @@
 //! From figure and table to marks: each layer's stat (identity, summary, bins, box plot), then its
 //! position (dodge, jitter). The result is data, not pixels: [`Built::layer_table`] gives any
 //! layer's computed values back as a table (ggplot's `layer_data`), so the numbers behind a figure
-//! can always be extracted, and the statistics are `garnish-ops`' own, the same as the analysis'.
+//! can always be extracted.
 
 use std::collections::BTreeMap;
 
-use garnish_core::{ColumnData, Table};
-use garnish_ops::describe::{Describe, quantile_sorted, summarize};
+use crate::data::{Column, Data};
+use kitchen_math::stats::describe::quantile_sorted;
 
 use crate::error::{PlotError, PlotResult};
 use crate::spec::{Aes, Facet, Figure, Geom, Interval, Layer, Position, Stat, Style};
@@ -106,8 +106,11 @@ pub struct Built {
     pub y_zero: bool,
 }
 
+/// A column's labels, and its numbers when it is continuous.
+type Read = (Vec<String>, Option<Vec<Option<f64>>>);
+
 /// A column's labels, and its numbers when every non-empty label is one (else it is discrete).
-fn column(table: &Table, name: &str) -> PlotResult<(Vec<String>, Option<Vec<Option<f64>>>)> {
+fn column(table: &Data, name: &str) -> PlotResult<Read> {
     let labels = table.labels(name)?;
     let numbers = table.values(name).ok().filter(|v| v.iter().zip(&labels).all(|(n, l)| n.is_some() || l.is_empty()));
     Ok((labels, numbers))
@@ -140,7 +143,7 @@ impl Jitter {
 }
 
 /// Computes `figure` over `table`.
-pub fn build(figure: &Figure, table: &Table) -> PlotResult<Built> {
+pub fn build(figure: &Figure, table: &Data) -> PlotResult<Built> {
     figure.check().map_err(PlotError::Figure)?;
     // x is discrete unless every layer's x column is numeric
     let x_names: Vec<String> = figure.layers.iter().map(|l| l.aes.over(&figure.aes).x.expect("checked")).collect();
@@ -266,7 +269,7 @@ struct Row {
     group: String,
 }
 
-fn rows(aes: &Aes, table: &Table, x: &XKind, colors: &[String], mask: Option<&[bool]>) -> PlotResult<Vec<Row>> {
+fn rows(aes: &Aes, table: &Data, x: &XKind, colors: &[String], mask: Option<&[bool]>) -> PlotResult<Vec<Row>> {
     let x_name = aes.x.as_deref().expect("checked");
     let (x_labels, x_numbers) = column(table, x_name)?;
     let y = match &aes.y {

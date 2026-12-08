@@ -1,7 +1,7 @@
 //! Matrices: the correlation heatmap and correlogram of the chosen measures (Pearson's r over
-//! pairwise-complete rows, `garnish-ops`'), and the 2-D density of two measures (binned counts).
+//! pairwise-complete rows), and the 2-D density of two measures (binned counts).
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::{PlotError, PlotResult};
 use crate::scene::{Anchor, Scene, Shape};
@@ -15,7 +15,7 @@ const MAX_COLUMNS: usize = 12;
 /// The correlation matrix: squares shaded by |r| (heatmap, r written in each) or circles sized by
 /// it (correlogram); positive in the palette's first colour, negative in its second. A pair with
 /// fewer than three complete rows is left empty.
-pub fn correlation(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn correlation(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let cols = data::columns(chart, table, 2, MAX_COLUMNS)?;
     let m = data::correlation_matrix(table, &cols)?;
     let k = cols.len();
@@ -101,7 +101,7 @@ pub fn correlation(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 
 /// The 2-D density of `x` and `y`: counts in `bins` × `bins` cells, shaded by count, on the two
 /// measures' axes.
-pub fn density_2d(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn density_2d(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let (xc, yc) = (chart.need_x(table)?, chart.need_y(table)?);
     let (xs, ys) = (data::measure(table, xc)?, data::measure(table, yc)?);
     let pts: Vec<(f64, f64)> = xs.into_iter().zip(ys).filter_map(|(a, b)| Some((a?, b?))).collect();

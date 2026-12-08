@@ -30,7 +30,7 @@ pub fn to_svg(scene: &Scene, metadata: Option<&str>) -> String {
         escape(&scene.font_family)
     );
     if let Some(json) = metadata {
-        let _ = writeln!(out, r#"<metadata id="garnish-figure">{}</metadata>"#, escape(json));
+        let _ = writeln!(out, r#"<metadata id="lienzo-figure">{}</metadata>"#, escape(json));
     }
     let _ = writeln!(out, r#"<rect width="100%" height="100%" fill="{}"/>"#, escape(&scene.background));
     for shape in &scene.shapes {

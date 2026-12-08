@@ -1,10 +1,10 @@
 use super::*;
 use crate::builder::*;
 
-fn data() -> Table {
-    Table::from_columns(vec![
-        ("condition", ColumnData::Text(["wt", "wt", "wt", "ko", "ko", "ko"].map(String::from).to_vec())),
-        ("rate", ColumnData::F64(vec![1.0, 2.0, 3.0, 4.0, 6.0, 8.0])),
+fn data() -> Data {
+    Data::from_columns(vec![
+        ("condition", Column::Text(["wt", "wt", "wt", "ko", "ko", "ko"].map(String::from).to_vec())),
+        ("rate", Column::F64(vec![1.0, 2.0, 3.0, 4.0, 6.0, 8.0])),
     ])
     .unwrap()
 }

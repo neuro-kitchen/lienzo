@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::{PlotError, PlotResult};
 use crate::scene::{Anchor, Scene, Shape, text_width};
@@ -14,7 +14,7 @@ use super::frame::Frame;
 
 /// Each group's mean of the measure (or its count), largest first, as stems from zero along a
 /// value axis.
-pub fn lollipop(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn lollipop(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let mut t = data::totals(chart, table, Total::Mean)?;
     t.sort_by(|a, b| b.1.total_cmp(&a.1));
     let mut f = Frame::new(chart);
@@ -36,7 +36,7 @@ pub fn lollipop(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 }
 
 /// Each group's mean (or count) as a bar around a circle, its length from the inner radius.
-pub fn circular_bar(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn circular_bar(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let t = data::totals(chart, table, Total::Mean)?;
     if t.iter().any(|g| g.1 < 0.0) {
         return Err(PlotError::Figure("a circular bar's lengths cannot be negative".into()));
@@ -71,7 +71,7 @@ pub fn circular_bar(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 
 /// A profile of the chosen measures: each spoke a measure scaled from its minimum (centre) to its
 /// maximum (rim) over all rows, one polygon of means per group.
-pub fn radar(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn radar(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let cols = data::columns(chart, table, 3, 12)?;
     let group = chart.group.as_deref().filter(|g| table.has(g));
     let mut f = Frame::new(chart);
@@ -133,7 +133,7 @@ pub fn radar(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 
 /// Parallel coordinates: every row a line across the chosen measures, each axis from its minimum
 /// (bottom) to its maximum (top), coloured by group.
-pub fn parallel(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn parallel(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let cols = data::columns(chart, table, 2, 16)?;
     let series: Vec<Vec<Option<f64>>> = cols.iter().map(|c| data::measure(table, c)).collect::<PlotResult<_>>()?;
     let bounds: Vec<(f64, f64)> = series.iter().map(|s| data::range(s.iter().flatten().copied())).collect();
@@ -191,7 +191,7 @@ pub fn parallel(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 }
 
 /// The mean of each chosen measure per group, as bars side by side or stacked.
-pub fn grouped_bars(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn grouped_bars(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let cols = data::columns(chart, table, 1, 8)?;
     let group = chart.need_group(table)?;
     let mut levels: Vec<String> = Vec::new();
@@ -262,7 +262,7 @@ pub fn grouped_bars(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 
 /// Each group's label sized by its total of the measure (or its count), placed along a spiral
 /// from the centre where it overlaps no word already placed.
-pub fn wordcloud(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn wordcloud(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let mut t = data::shares(chart, table)?;
     t.sort_by(|a, b| b.1.total_cmp(&a.1));
     t.truncate(150);
@@ -310,7 +310,7 @@ pub(crate) fn arc(cx: f64, cy: f64, r: f64, a0: f64, a1: f64, segments: usize) -
 }
 
 /// The value axis' title: the statistic of the measure, or `count`.
-fn value_title(chart: &Chart, table: &Table, stat: &str) -> String {
+fn value_title(chart: &Chart, table: &Data, stat: &str) -> String {
     match chart.y.as_deref().filter(|y| table.has(y)) {
         Some(y) => format!("{stat} of {}", table.axis_label(y)),
         None => "count".into(),

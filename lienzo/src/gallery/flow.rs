@@ -9,7 +9,7 @@
 
 use std::f64::consts::PI;
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::{PlotError, PlotResult};
 use crate::scene::{Anchor, Scene, Shape};
@@ -17,6 +17,8 @@ use crate::scene::{Anchor, Scene, Shape};
 use super::frame::Frame;
 use super::{Chart, ChartKind, data};
 
+/// The sources, the targets and the links between them (source, target, weight).
+type Links = (Vec<String>, Vec<String>, Vec<(usize, usize, f64)>);
 /// The smallest |r| drawn as an edge of a correlation network.
 pub const MIN_R: f64 = 0.3;
 
@@ -49,10 +51,7 @@ impl Graph {
 }
 
 /// The chart's edge list as (sources, targets, flows): `None` when it has no source and target.
-pub fn edge_list(
-    chart: &Chart,
-    table: &Table,
-) -> PlotResult<Option<(Vec<String>, Vec<String>, Vec<(usize, usize, f64)>)>> {
+pub fn edge_list(chart: &Chart, table: &Data) -> PlotResult<Option<Links>> {
     let (Some(src), Some(dst)) =
         (chart.x.as_deref().filter(|c| table.has(c)), chart.group.as_deref().filter(|c| table.has(c)))
     else {
@@ -95,7 +94,7 @@ pub fn edge_list(
 
 /// Sources on the left and targets on the right, each as tall as its total flow, joined by ribbons
 /// as wide as each flow.
-pub fn sankey(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn sankey(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let (sources, targets, flows) = edge_list(chart, table)?.ok_or_else(|| {
         PlotError::Figure("a sankey needs a source (x) and a target (groups); its weight is y or the row count".into())
     })?;
@@ -181,7 +180,7 @@ pub fn sankey(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 }
 
 /// Chord, arc, network or edge bundling of the edge list, or of the chosen measures' correlations.
-pub fn graph(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn graph(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let (g, caption) = match edge_list(chart, table)? {
         Some((sources, targets, flows)) => {
             let mut g = Graph::default();

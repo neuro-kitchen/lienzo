@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::PlotResult;
 use crate::scene::{Anchor, Scene, Shape, text_width};
@@ -13,7 +13,7 @@ use super::ranking::arc;
 use super::{Chart, ChartKind, data};
 
 /// Wedges in proportion to the parts (a ring for a doughnut), the legend with each part's share.
-pub fn pie(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn pie(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let t = data::shares(chart, table)?;
     let total: f64 = t.iter().map(|g| g.1).sum();
     let mut f = Frame::new(chart);
@@ -44,7 +44,7 @@ pub fn pie(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 
 /// Rectangles in proportion to the parts, laid out by the squarified algorithm (Bruls, Huizing &
 /// van Wijk 2000), so they stay close to squares; each labelled where its label fits.
-pub fn treemap(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn treemap(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let mut t = data::shares(chart, table)?;
     t.sort_by(|a, b| b.1.total_cmp(&a.1));
     let total: f64 = t.iter().map(|g| g.1).sum();
@@ -143,7 +143,7 @@ pub fn squarify(sizes: &[f64], mut r: Rect) -> Vec<Rect> {
 
 /// A 10 × 10 grid, each cell one percent; the percentages rounded by largest remainder so the cells
 /// add up to 100.
-pub fn waffle(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn waffle(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let t = data::shares(chart, table)?;
     let cells = percent_cells(&t.iter().map(|g| g.1).collect::<Vec<_>>());
     let mut f = Frame::new(chart);
@@ -187,7 +187,7 @@ pub fn percent_cells(parts: &[f64]) -> Vec<usize> {
 
 /// Circles with areas in proportion to the parts, largest first, each placed as near the centre as
 /// it can be without overlapping those already placed; the whole fitted to the plot.
-pub fn packing(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn packing(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let mut t = data::shares(chart, table)?;
     t.sort_by(|a, b| b.1.total_cmp(&a.1));
     let circles = pack(&t.iter().map(|g| g.1.sqrt()).collect::<Vec<_>>());

@@ -60,7 +60,7 @@ pub fn write(svg: &str, path: &std::path::Path) -> PlotResult<()> {
         #[allow(unreachable_patterns)]
         other => {
             return Err(PlotError::Export(format!(
-                "{other:?} needs garnish-plot's `{}` feature",
+                "{other:?} needs lienzo's `{}` feature",
                 format!("{other:?}").to_lowercase()
             )));
         }

@@ -3,12 +3,19 @@
 
 use kitchen_math::stats::describe::{bandwidth, density};
 
+use crate::stat::summary;
+
 use super::*;
+
+/// Marks of one x, colour and group fall in the same bucket (x as ordered bits, its offset).
+type Key = (i64, u64, Option<usize>);
+/// A bucket's x, colour and values.
+type Bucket = (XValue, Option<usize>, Vec<f64>);
 
 pub(super) fn build_layer(
     layer: &Layer,
     aes: &Aes,
-    table: &Table,
+    table: &Data,
     x: &XKind,
     colors: &[String],
     mask: Option<&[bool]>,
@@ -23,8 +30,7 @@ pub(super) fn build_layer(
             })
             .collect(),
         Stat::Summary { interval } => {
-            let mut groups: BTreeMap<(i64, u64, Option<usize>), (XValue, Option<usize>, String, Vec<f64>)> =
-                BTreeMap::new();
+            let mut groups: BTreeMap<Key, (XValue, Option<usize>, String, Vec<f64>)> = BTreeMap::new();
             for r in rows {
                 let entry = groups.entry(key(&r)).or_insert_with(|| (r.x, r.color, r.group.clone(), Vec::new()));
                 if let Some(y) = r.y {
@@ -36,11 +42,11 @@ pub(super) fn build_layer(
                 if values.is_empty() {
                     continue;
                 }
-                let s = summarize(&values, 0, Describe::default())?;
+                let s = summary(&values);
                 let half = match interval {
                     Interval::MeanSem => s.sem,
                     Interval::MeanSd => s.sd,
-                    Interval::MeanCi => s.mean - s.ci_low,
+                    Interval::MeanCi => s.ci95,
                 };
                 // One value: no interval to draw
                 let half = if half.is_finite() { half } else { 0.0 };
@@ -80,7 +86,7 @@ pub(super) fn build_layer(
                 .collect()
         }
         Stat::BoxPlot => {
-            let mut groups: BTreeMap<(i64, u64, Option<usize>), (XValue, Option<usize>, Vec<f64>)> = BTreeMap::new();
+            let mut groups: BTreeMap<Key, Bucket> = BTreeMap::new();
             for r in rows {
                 let entry = groups.entry(key(&r)).or_insert_with(|| (r.x, r.color, Vec::new()));
                 if let Some(y) = r.y {
@@ -111,7 +117,7 @@ pub(super) fn build_layer(
             marks
         }
         Stat::Density { points } => {
-            let mut groups: BTreeMap<(i64, u64, Option<usize>), (XValue, Option<usize>, Vec<f64>)> = BTreeMap::new();
+            let mut groups: BTreeMap<Key, Bucket> = BTreeMap::new();
             for r in rows {
                 let entry = groups.entry(key(&r)).or_insert_with(|| (r.x, r.color, Vec::new()));
                 if let Some(y) = r.y {

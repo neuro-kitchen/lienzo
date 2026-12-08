@@ -1,7 +1,7 @@
 //! Hierarchy: the dendrogram of the chosen measures, clustered by average linkage (UPGMA) on the
 //! correlation distance `1 − r`, R's `hclust(as.dist(1 - cor(x)), "average")`.
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::PlotResult;
 use crate::scene::{Anchor, Scene};
@@ -60,7 +60,7 @@ pub fn average_linkage(dist: &[Vec<f64>]) -> Vec<Merge> {
 /// The dendrogram of the chosen measures (2 to 40): leaves along the bottom in the tree's order,
 /// merges at their heights on a distance axis. A pair with too few complete rows counts as
 /// uncorrelated (distance 1).
-pub fn dendrogram(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn dendrogram(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let cols = data::columns(chart, table, 2, 40)?;
     let m = data::correlation_matrix(table, &cols)?;
     let dist: Vec<Vec<f64>> = m.iter().map(|row| row.iter().map(|r| 1.0 - r.unwrap_or(0.0)).collect()).collect();

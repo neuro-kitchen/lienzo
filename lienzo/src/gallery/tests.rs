@@ -1,10 +1,10 @@
-use garnish_core::{ColumnData, Table};
+use crate::data::{Column, Data};
 
 use super::*;
 use crate::scene::Shape;
 use crate::theme::Theme;
 
-fn data() -> Table {
+fn data() -> Data {
     let n = 24;
     let g: Vec<String> = (0..n).map(|i| ["wt", "ko", "het"][i % 3].to_string()).collect();
     let dst: Vec<String> = (0..n).map(|i| ["cortex", "striatum"][i % 2].to_string()).collect();
@@ -12,13 +12,13 @@ fn data() -> Table {
     let b: Vec<f64> = (0..n).map(|i| 2.0 * i as f64 + ((i * 7) % 5) as f64).collect();
     let c: Vec<f64> = (0..n).map(|i| 30.0 - i as f64 + ((i * 3) % 4) as f64).collect();
     let d: Vec<f64> = (0..n).map(|i| ((i * 13) % 11) as f64).collect();
-    Table::from_columns(vec![
-        ("genotype", ColumnData::Text(g)),
-        ("region", ColumnData::Text(dst)),
-        ("a", ColumnData::F64(a)),
-        ("b", ColumnData::F64(b)),
-        ("c", ColumnData::F64(c)),
-        ("d", ColumnData::F64(d)),
+    Data::from_columns(vec![
+        ("genotype", Column::Text(g)),
+        ("region", Column::Text(dst)),
+        ("a", Column::F64(a)),
+        ("b", Column::F64(b)),
+        ("c", Column::F64(c)),
+        ("d", Column::F64(d)),
     ])
     .unwrap()
 }
@@ -71,9 +71,9 @@ fn the_style_and_palette_are_used() {
 #[test]
 fn missing_values_are_left_out_not_zero() {
     // r of the complete rows is exactly 1; reading the gap as 0 would lower it
-    let t = Table::from_columns(vec![
-        ("p", ColumnData::F64(vec![1.0, 2.0, 3.0, 4.0, f64::NAN])),
-        ("q", ColumnData::F64(vec![2.0, 4.0, 6.0, 8.0, 5.0])),
+    let t = Data::from_columns(vec![
+        ("p", Column::F64(vec![1.0, 2.0, 3.0, 4.0, f64::NAN])),
+        ("q", Column::F64(vec![2.0, 4.0, 6.0, 8.0, 5.0])),
     ])
     .unwrap();
     let m = data::correlation_matrix(&t, &["p".into(), "q".into()]).unwrap();
@@ -121,7 +121,7 @@ fn packed_circles_do_not_overlap() {
 #[test]
 fn qq_points_match_r_qqnorm() {
     // R: qqnorm(c(3, 1, 2))$x = −0.8694238, 0, 0.8694238 (sorted): ppoints(3) = 0.1923, 0.5, 0.8077
-    let t = Table::from_columns(vec![("v", ColumnData::F64(vec![3.0, 1.0, 2.0]))]).unwrap();
+    let t = Data::from_columns(vec![("v", Column::F64(vec![3.0, 1.0, 2.0]))]).unwrap();
     let mut c = Chart::new(ChartKind::Qq);
     c.y = Some("v".into());
     let s = distribution::qq(&c, &t).unwrap();
@@ -130,7 +130,7 @@ fn qq_points_match_r_qqnorm() {
     assert_eq!(xs.len(), 3);
     // Symmetric about the middle point
     assert!(((xs[1] - xs[0]) - (xs[2] - xs[1])).abs() < 1e-9);
-    assert!((garnish_ops::dist::z_quantile((1.0 - 0.375) / 3.25) + 0.869_423_8).abs() < 1e-6);
+    assert!((crate::stat::z_quantile((1.0 - 0.375) / 3.25) + 0.869_423_8).abs() < 1e-6);
 }
 
 #[test]

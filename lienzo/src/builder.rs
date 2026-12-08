@@ -1,7 +1,7 @@
-//! Figures in ggplot's idioms, from Rust (Python's `garnish.plot` mirrors them):
+//! Figures in ggplot's idioms, from Rust (the Python package mirrors them):
 //!
 //! ```
-//! use garnish_plot::builder::*;
+//! use lienzo::builder::*;
 //!
 //! let figure = figure()
 //!     .aes(aes().x("condition").y("rate").color("genotype"))
@@ -148,7 +148,8 @@ impl Figure {
         self.aes = aes;
         self
     }
-    /// Adds a layer on top (ggplot's `+`).
+    /// Adds a layer on top (ggplot's `+`, which `Figure` also implements; `.add` reads in chains).
+    #[allow(clippy::should_implement_trait)]
     pub fn add(mut self, layer: Layer) -> Self {
         self.layers.push(layer);
         self

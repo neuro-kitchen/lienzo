@@ -1,12 +1,15 @@
 [package]
-name = "garnish-plot"
-description = "garnish figures: a grammar of graphics (ggplot idioms) over tables, statistics from garnish-ops, rendered to SVG, PDF and PNG in pure Rust"
+name = "lienzo"
+description = "Figures in the grammar of graphics (ggplot2's idioms) over Arrow tables, plus a gallery of charts, drawn to SVG, PDF and PNG in pure Rust"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+readme = "../README.md"
+keywords = ["plot", "ggplot", "chart", "figure", "svg"]
+categories = ["visualization", "science"]
 
 [features]
 default = []
@@ -15,13 +18,14 @@ pdf = ["dep:svg2pdf"]
 png = ["dep:resvg"]
 
 [dependencies]
-garnish-core.workspace = true
-# The statistics a figure draws (summaries, box plots) are the analysis' own
-garnish-ops.workspace = true
-# Kernel densities and their bandwidths (stats::describe, no GPU)
+# The data a figure reads: an Arrow record batch (units and labels in the fields' metadata)
+arrow.workspace = true
+# Quantiles, densities, bandwidths, mean and SD (stats::describe, no GPU)
 kitchen-math.workspace = true
+# The normal and Student's t quantiles
+statrs.workspace = true
 serde.workspace = true
-# Every spec's JSON Schema (docs/public/schemas)
+# Every spec's JSON Schema
 schemars.workspace = true
 # The figure's spec, kept inside the SVGs it draws
 serde_json.workspace = true

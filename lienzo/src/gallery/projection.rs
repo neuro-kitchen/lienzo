@@ -1,7 +1,7 @@
 //! Three measures in an isometric projection: the unit cube's three axes from one corner, points
 //! drawn back to front (nearer ones larger and more opaque), coloured by group.
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::{PlotError, PlotResult};
 use crate::scene::{Anchor, Scene, Shape};
@@ -9,7 +9,7 @@ use crate::scene::{Anchor, Scene, Shape};
 use super::frame::Frame;
 use super::{Chart, data, need};
 
-pub fn scatter_3d(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn scatter_3d(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let (xc, yc) = (chart.need_x(table)?, chart.need_y(table)?);
     let zc = need(table, chart.z.as_deref(), "choose a third measure (z)")?;
     let (xs, ys, zs) = (data::measure(table, xc)?, data::measure(table, yc)?, data::measure(table, zc)?);

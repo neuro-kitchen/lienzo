@@ -1,28 +1,27 @@
 //! What the gallery reads from a table: measures with their missing values left out (never read
 //! as 0), groups in the order they first appear, totals per group, and correlations of
-//! pairwise-complete rows from `garnish-ops`.
+//! pairwise-complete rows.
 
-use garnish_core::Table;
-use garnish_ops::correlation::pearson;
-use garnish_ops::dist::Alternative;
+use crate::data::Data;
+use crate::stat::pearson;
 
 use crate::error::{PlotError, PlotResult};
 
 use super::Chart;
 
 /// `column`'s finite values, in row order, missing ones as `None`.
-pub fn measure(table: &Table, column: &str) -> PlotResult<Vec<Option<f64>>> {
+pub fn measure(table: &Data, column: &str) -> PlotResult<Vec<Option<f64>>> {
     Ok(table.values(column)?.into_iter().map(|v| v.filter(|v| v.is_finite())).collect())
 }
 
 /// `column`'s finite values, the missing ones left out.
-pub fn finite(table: &Table, column: &str) -> PlotResult<Vec<f64>> {
+pub fn finite(table: &Data, column: &str) -> PlotResult<Vec<f64>> {
     Ok(measure(table, column)?.into_iter().flatten().collect())
 }
 
 /// `values` of each level of `group` (all in one, named `all`, without a group), levels in the
 /// order they first appear; rows without a value or a level left out.
-pub fn groups(table: &Table, values: &str, group: Option<&str>) -> PlotResult<Vec<(String, Vec<f64>)>> {
+pub fn groups(table: &Data, values: &str, group: Option<&str>) -> PlotResult<Vec<(String, Vec<f64>)>> {
     let vals = measure(table, values)?;
     let levels = match group {
         Some(g) => table.labels(g)?,
@@ -53,7 +52,7 @@ pub enum Total {
 
 /// Each level of the chart's group with its total of the measure, or its row count when the chart
 /// has no measure.
-pub fn totals(chart: &Chart, table: &Table, how: Total) -> PlotResult<Vec<(String, f64)>> {
+pub fn totals(chart: &Chart, table: &Data, how: Total) -> PlotResult<Vec<(String, f64)>> {
     let group = chart.need_group(table)?;
     let out = match chart.y.as_deref().filter(|y| table.has(y)) {
         Some(y) => groups(table, y, Some(group))?
@@ -81,7 +80,7 @@ pub fn totals(chart: &Chart, table: &Table, how: Total) -> PlotResult<Vec<(Strin
 }
 
 /// The shares of a whole need positive sizes.
-pub fn shares(chart: &Chart, table: &Table) -> PlotResult<Vec<(String, f64)>> {
+pub fn shares(chart: &Chart, table: &Data) -> PlotResult<Vec<(String, f64)>> {
     let t = totals(chart, table, Total::Sum)?;
     if t.iter().any(|(_, v)| *v < 0.0) {
         return Err(PlotError::Figure(
@@ -96,7 +95,7 @@ pub fn shares(chart: &Chart, table: &Table) -> PlotResult<Vec<(String, f64)>> {
 }
 
 /// The chart's measures (`columns`, else every numeric column), at most `max`; at least `min`.
-pub fn columns(chart: &Chart, table: &Table, min: usize, max: usize) -> PlotResult<Vec<String>> {
+pub fn columns(chart: &Chart, table: &Data, min: usize, max: usize) -> PlotResult<Vec<String>> {
     let mut cols: Vec<String> = chart.columns.iter().filter(|c| table.is_numeric(c)).cloned().collect();
     if cols.is_empty() {
         cols = table.names().into_iter().filter(|c| table.is_numeric(c)).collect();
@@ -111,11 +110,11 @@ pub fn columns(chart: &Chart, table: &Table, min: usize, max: usize) -> PlotResu
 /// Pearson's r of `a` and `b` over the rows where both have a value; `None` below three such rows.
 pub fn correlation(a: &[Option<f64>], b: &[Option<f64>]) -> Option<f64> {
     let (x, y): (Vec<f64>, Vec<f64>) = a.iter().zip(b).filter_map(|(a, b)| Some(((*a)?, (*b)?))).unzip();
-    pearson(&x, &y, Alternative::TwoSided, 0.95).ok().and_then(|r| r.estimate).filter(|r| r.is_finite())
+    pearson(&x, &y)
 }
 
 /// The correlation matrix of `columns` (pairwise-complete rows); 1 on the diagonal.
-pub fn correlation_matrix(table: &Table, columns: &[String]) -> PlotResult<Vec<Vec<Option<f64>>>> {
+pub fn correlation_matrix(table: &Data, columns: &[String]) -> PlotResult<Vec<Vec<Option<f64>>>> {
     let series: Vec<Vec<Option<f64>>> = columns.iter().map(|c| measure(table, c)).collect::<PlotResult<_>>()?;
     let k = series.len();
     let mut m = vec![vec![None; k]; k];

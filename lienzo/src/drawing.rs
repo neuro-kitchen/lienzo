@@ -2,14 +2,15 @@
 //! chart names its `kind`) and drawn the same way. The app, the CLI, Python and the
 //! `garnish:plot` op all read specs here.
 
-use garnish_core::Table;
+use crate::data::Data;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::scene::Scene;
 use crate::{Chart, Figure, PlotError, PlotResult, ThemeName};
 
-/// How a plot is drawn.
+/// How a plot is drawn. A figure is the larger variant; one is drawn at a time, so it is not boxed.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
 #[serde(untagged)]
 pub enum Drawing {
@@ -52,7 +53,7 @@ impl Drawing {
     }
 
     /// As SVG over `table`, its spec kept in the SVG.
-    pub fn svg(&self, table: &Table) -> PlotResult<String> {
+    pub fn svg(&self, table: &Data) -> PlotResult<String> {
         match self {
             Self::Figure(f) => crate::render_svg(f, table),
             Self::Chart(c) => crate::gallery::render_svg(c, table),
@@ -60,7 +61,7 @@ impl Drawing {
     }
 
     /// As a scene of shapes over `table`, for a canvas.
-    pub fn scene(&self, table: &Table) -> PlotResult<Scene> {
+    pub fn scene(&self, table: &Data) -> PlotResult<Scene> {
         match self {
             Self::Figure(f) => crate::build(f, table).map(|b| crate::layout::layout(&b, f)),
             Self::Chart(c) => crate::gallery::render(c, table),

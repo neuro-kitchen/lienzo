@@ -1,6 +1,6 @@
 //! The gallery: plots that are not (yet) layers of the grammar, drawn straight to a [`Scene`] from a
 //! [`Chart`] and a table. They take the same theme, [`PlotStyle`] and palette as a [`Figure`]
-//! (crate::Figure), and their statistics come from `garnish-ops`, as the grammar's do.
+//! (crate::Figure).
 //!
 //! | Family | Kinds | File |
 //! |---|---|---|
@@ -27,7 +27,7 @@ pub mod projection;
 pub mod ranking;
 pub mod whole;
 
-use garnish_core::Table;
+use crate::data::Data;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -188,27 +188,27 @@ impl Chart {
     }
 
     /// The measure, or why the chart cannot be drawn without one.
-    pub(crate) fn need_y(&self, table: &Table) -> PlotResult<&str> {
+    pub(crate) fn need_y(&self, table: &Data) -> PlotResult<&str> {
         need(table, self.y.as_deref(), "choose a measure (y)")
     }
 
-    pub(crate) fn need_x(&self, table: &Table) -> PlotResult<&str> {
+    pub(crate) fn need_x(&self, table: &Data) -> PlotResult<&str> {
         need(table, self.x.as_deref(), "choose a second measure (x)")
     }
 
-    pub(crate) fn need_group(&self, table: &Table) -> PlotResult<&str> {
+    pub(crate) fn need_group(&self, table: &Data) -> PlotResult<&str> {
         need(table, self.group.as_deref(), "choose the groups")
     }
 }
 
 /// `column`, when it is one of `table`'s.
-pub(crate) fn need<'a>(table: &Table, column: Option<&'a str>, missing: &str) -> PlotResult<&'a str> {
+pub(crate) fn need<'a>(table: &Data, column: Option<&'a str>, missing: &str) -> PlotResult<&'a str> {
     let c = column.ok_or_else(|| PlotError::Figure(missing.into()))?;
     if table.has(c) { Ok(c) } else { Err(PlotError::Figure(format!("{c} is not a column of this table"))) }
 }
 
 /// `chart` drawn from `table`.
-pub fn render(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn render(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     use ChartKind as K;
     if chart.schema_version > CHART_VERSION {
         return Err(PlotError::Figure(format!(
@@ -240,7 +240,7 @@ pub fn render(chart: &Chart, table: &Table) -> PlotResult<Scene> {
 }
 
 /// `chart` drawn from `table` as SVG, the chart's spec kept in the SVG's metadata.
-pub fn render_svg(chart: &Chart, table: &Table) -> PlotResult<String> {
+pub fn render_svg(chart: &Chart, table: &Data) -> PlotResult<String> {
     let scene = render(chart, table)?;
     let spec = serde_json::to_string(chart).map_err(|e| PlotError::Figure(e.to_string()))?;
     Ok(crate::svg::to_svg(&scene, Some(&spec)))

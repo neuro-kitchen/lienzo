@@ -1,7 +1,7 @@
 //! Evolution: a measure along x as a filled area, several stacked, or a stream (stacked about
 //! zero, the silhouette offset of Byron & Wattenberg 2008).
 
-use garnish_core::Table;
+use crate::data::Data;
 
 use crate::error::{PlotError, PlotResult};
 use crate::scene::{Scene, Shape};
@@ -12,7 +12,7 @@ use super::{Chart, ChartKind, data};
 /// The area kinds. Along `x` when the chart has one (rows sorted by it), else along the row
 /// number. An area is the measure `y`; stacked areas and streams are the chosen `columns`, which
 /// cannot be negative. Rows missing x or any series are left out.
-pub fn area(chart: &Chart, table: &Table) -> PlotResult<Scene> {
+pub fn area(chart: &Chart, table: &Data) -> PlotResult<Scene> {
     let single = chart.kind == ChartKind::Area;
     let cols: Vec<String> =
         if single { vec![chart.need_y(table)?.to_string()] } else { data::columns(chart, table, 1, 10)? };
