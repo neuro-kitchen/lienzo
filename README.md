@@ -13,8 +13,11 @@ and restyles later.
 
 ## Python
 
+Not on PyPI yet: build it from this repository (Python 3.11 or newer).
+
 ```bash
-pip install lienzo
+pip install maturin
+maturin develop --release
 ```
 
 ```python

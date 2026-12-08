@@ -1,5 +1,5 @@
-# Builds and tests lienzo (Rust and Python) on every pull request and push to main and the
-# version branches.
+# Builds, tests and packages lienzo (Rust and Python) on every pull request and push to main and
+# the version branches. cargo-deny is supply-chain.yml.
 name: ci
 
 on:
@@ -66,9 +66,16 @@ jobs:
       - run: uv run maturin develop --release
       - run: uv run pytest python/tests
 
-  deny:
-    name: cargo-deny
+  package:
+    name: package (cargo publish --dry-run)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: EmbarkStudios/cargo-deny-action@81891abc19297b21343b15ef67dc61e4aea74fda # v2.1.4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: package
+      # The package builds from crates.io alone (kitchen-math there, no git or path dependency)
+      - run: cargo publish --dry-run --locked -p lienzo

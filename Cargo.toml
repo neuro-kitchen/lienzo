@@ -3,7 +3,7 @@ resolver = "3"
 members = [
     # The library: a grammar of graphics over Arrow tables, drawn to SVG, PDF and PNG
     "lienzo",
-    # The Python package (`pip install lienzo`; not published to crates.io)
+    # The Python package's extension (built with maturin; on neither crates.io nor PyPI)
     "python",
 ]
 
@@ -19,9 +19,8 @@ repository = "https://github.com/neuro-kitchen/lienzo"
 lienzo = { path = "lienzo", version = "0.0.1" }
 # Tables in: Arrow (pandas, Polars and PyArrow hand theirs over without a copy)
 arrow = { version = "60.2.0", default-features = false }
-# Quantiles, densities, bandwidths, mean and SD (stats::describe, no GPU); the git branch until
-# 0.0.2 is on crates.io
-kitchen-math = { git = "https://github.com/neuro-kitchen/kitchen-math", branch = "versions/v0.0.2", version = "0.0.2", default-features = false }
+# Quantiles, densities, bandwidths, mean and SD (stats::describe, no GPU)
+kitchen-math = { version = "0.0.2", default-features = false }
 # The normal and Student's t quantiles (Q-Q plots, confidence intervals)
 statrs = { version = "0.19.1", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }

@@ -1,13 +1,13 @@
 # Changelog
 
-## [0.0.1] - unreleased
+## [0.0.1] - 2026-12-08
 
 ### Added
 - lienzo, from garnish-plot (garnish 0.0.1, with its history): the grammar of graphics, the
   gallery, colour science, layout, SVG with the spec inside, PDF and PNG export.
 - `Data`: an Arrow record batch, units and labels from field metadata.
 - `stat`: mean with SEM, SD or a 95 % CI (Student's t), normal and t quantiles, Pearson's r.
-- The Python package (`pip install lienzo`): plotnine-style figures and gallery charts from any
+- The Python package (built from this repository with maturin; not on PyPI): plotnine-style figures and gallery charts from any
   Arrow table, a dict of columns or a CSV path.
 
 ### Changed (from garnish-plot)
