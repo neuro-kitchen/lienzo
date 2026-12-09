@@ -20,9 +20,11 @@ pub fn svg_to_pdf(svg: &str) -> PlotResult<Vec<u8>> {
 #[cfg(feature = "png")]
 pub fn svg_to_png(svg: &str, scale: f32) -> PlotResult<Vec<u8>> {
     use resvg::{tiny_skia, usvg};
-    let mut options = usvg::Options::default();
-    options.fontdb_mut().load_system_fonts();
-    let tree = usvg::Tree::from_str(svg, &options).map_err(|e| PlotError::Export(e.to_string()))?;
+    // The system's fonts, loaded once the figure's text needs one
+    let fonts = usvg::FontdbResolver::system();
+    let resolvers = usvg::Resolvers { font: &fonts, ..Default::default() };
+    let tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &resolvers)
+        .map_err(|e| PlotError::Export(e.to_string()))?;
     let size = tree.size().to_int_size().scale_by(scale).ok_or_else(|| PlotError::Export(format!("scale {scale}")))?;
     let mut pixmap = tiny_skia::Pixmap::new(size.width(), size.height())
         .ok_or_else(|| PlotError::Export(format!("an image of {} × {} pixels", size.width(), size.height())))?;
