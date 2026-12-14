@@ -20,7 +20,7 @@ lienzo = { path = "lienzo", version = "0.0.1" }
 # Tables in: Arrow (pandas, Polars and PyArrow hand theirs over without a copy)
 arrow = { version = "60.2.0", default-features = false }
 # Quantiles, densities, bandwidths, mean and SD (stats::describe, no GPU)
-kitchen-math = { version = "0.0.2", default-features = false }
+kitchen-math = { version = "0.0.4", default-features = false }
 # The normal and Student's t quantiles (Q-Q plots, confidence intervals)
 statrs = { version = "0.19.1", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
